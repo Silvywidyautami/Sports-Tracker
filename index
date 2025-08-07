@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎀FitFairy🎀</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fff0f5;
+      padding: 20px;
+      color: #4b3b6b;
+    }
+    h1 {
+      text-align: center;
+      color: #d63384;
+      font-size: 2.5rem;
+      background: linear-gradient(to right, #f78fb3, #f8a5c2);
+      padding: 10px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(246, 114, 128, 0.3);
+    }
+    h2 {
+      text-align: center;
+      color: #a64ca6;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 0 15px rgba(200, 100, 150, 0.2);
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: 1px solid #dca4dc;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px 25px;
+      background: #ff85b3;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #e2739f;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px;
+      border: 1px solid #eee;
+      text-align: center;
+    }
+    th {
+      background-color: #ffe6f0;
+      color: #6e3b6e;
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .card {
+      background: #ffe6f0;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #a64ca6;
+    }
+    .card p {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 5px 0 0;
+    }
+    canvas {
+      max-width: 300px;
+      height: 300px !important;
+      margin: 20px auto;
+      display: block;
+    }
+    .delete-btn {
+      background-color: #ffc0cb;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎀 FitFairy Active Log 🎀</h1>
+
+    <h2>💖 Membership Info</h2>
+    <div class="dashboard-grid">
+      <div class="card"><h3>Start Date</h3><p>01 August 2025</p></div>
+      <div class="card"><h3>End Date</h3><p id="endDate"></p></div>
+      <div class="card"><h3>Duration</h3><p>181 Days</p></div>
+      <div class="card"><h3>Days Remaining</h3><p id="countdown"></p></div>
+    </div>
+
+    <h2>📝 Add Activity</h2>
+    <label for="date">Date:</label>
+    <input type="date" id="date">
+
+    <label for="activity">Activity Type:</label>
+    <select id="activity">
+      <option value="">-- Choose Activity --</option>
+      <option>Basic Yoga</option>
+      <option>Hatha Yoga</option>
+      <option>Vinyasa Yoga</option>
+      <option>Gentle Yoga</option>
+      <option>Mat Pilates</option>
+      <option>Core</option>
+      <option>Booty Shapping</option>
+      <option>Poundfit</option>
+      <option>Zumba</option>
+      <option>Gym</option>
+    </select>
+
+    <label for="duration">Duration (minutes):</label>
+    <input type="number" id="duration" min="1">
+
+    <label for="note">Note:</label>
+    <textarea id="note" rows="3" placeholder="Optional, e.g. fun class, tired, etc."></textarea>
+
+    <button onclick="addActivity()">Add Activity 💪</button>
+
+    <h2>📊 Summary Dashboard</h2>
+    <div class="dashboard-grid">
+      <div class="card"><h3>Total Sessions</h3><p id="totalSesi">0</p></div>
+      <div class="card"><h3>Workout Days</h3><p id="totalHari">0</p></div>
+      <div class="card"><h3>Utilization %</h3><p id="pemanfaatan">0%</p></div>
+      <div class="card"><h3>Cost/Session</h3><p id="costSession">Rp0</p></div>
+      <div class="card"><h3>Top Activity</h3><p id="terbanyak">-</p></div>
+    </div>
+
+    <canvas id="activityChart"></canvas>
+
+    <h2>📖 Activity Log</h2>
+    <table id="activityTable">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Duration</th>
+          <th>Note</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem("activityData")) || [];
+    const totalHariMembership = 181;
+    const biayaMembership = 1755000;
+
+    function formatRupiah(number) {
+      return "Rp" + number.toLocaleString("id-ID");
+    }
+
+    function formatDate(date) {
+      return new Date(date).toLocaleDateString("en-GB", {
+        day: "2-digit", month: "short", year: "numeric"
+      });
+    }
+
+    function calculateEndDate() {
+      const start = new Date("2025-08-01");
+      const end = new Date(start);
+      end.setDate(start.getDate() + totalHariMembership - 1);
+      return end;
+    }
+
+    function updateCountdown() {
+      const today = new Date();
+      const end = calculateEndDate();
+      const diffTime = end - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      document.getElementById("endDate").textContent = formatDate(end);
+      document.getElementById("countdown").textContent = diffDays >= 0 ? `${diffDays} days` : "Membership has ended";
+    }
+
+    function addActivity() {
+      const date = document.getElementById("date").value;
+      const activity = document.getElementById("activity").value;
+      const duration = parseInt(document.getElementById("duration").value);
+      const note = document.getElementById("note").value;
+
+      if (!date || !activity || !duration) {
+        alert("Please fill date, activity, and duration!");
+        return;
+      }
+
+      data.push({ date, activity, duration, note });
+      localStorage.setItem("activityData", JSON.stringify(data));
+      updateTable();
+      updateDashboard();
+      document.getElementById("date").value = "";
+      document.getElementById("activity").value = "";
+      document.getElementById("duration").value = "";
+      document.getElementById("note").value = "";
+    }
+
+    function deleteActivity(index) {
+      data.splice(index, 1);
+      localStorage.setItem("activityData", JSON.stringify(data));
+      updateTable();
+      updateDashboard();
+    }
+
+    function updateTable() {
+      const tbody = document.querySelector("#activityTable tbody");
+      tbody.innerHTML = "";
+      data.forEach((item, index) => {
+        const row = `<tr>
+                      <td>${index + 1}</td>
+                      <td>${formatDate(item.date)}</td>
+                      <td>${item.activity}</td>
+                      <td>${item.duration} min</td>
+                      <td>${item.note || "-"}</td>
+                      <td><button class="delete-btn" onclick="deleteActivity(${index})">❌</button></td>
+                    </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function updateDashboard() {
+      const totalSesi = data.length;
+      const uniqueDates = new Set(data.map(item => item.date)).size;
+
+      const freq = {};
+      data.forEach(d => {
+        freq[d.activity] = (freq[d.activity] || 0) + 1;
+      });
+      const terbanyak = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+      const olahragaTerbanyak = terbanyak ? terbanyak[0] : "-";
+
+      const persentase = ((uniqueDates / totalHariMembership) * 100).toFixed(2);
+      const costPerSession = totalSesi > 0 ? Math.round(biayaMembership / totalSesi) : 0;
+
+      document.getElementById("totalSesi").textContent = totalSesi;
+      document.getElementById("totalHari").textContent = uniqueDates;
+      document.getElementById("pemanfaatan").textContent = persentase + "%";
+      document.getElementById("costSession").textContent = formatRupiah(costPerSession);
+      document.getElementById("terbanyak").textContent = olahragaTerbanyak;
+
+      updateChart(freq);
+    }
+
+    let chart;
+    function updateChart(freqData) {
+      const ctx = document.getElementById("activityChart").getContext("2d");
+      const labels = Object.keys(freqData);
+      const values = Object.values(freqData);
+      const total = values.reduce((a, b) => a + b, 0);
+      const backgroundColors = [
+        '#ffb6c1', '#ff69b4', '#ff1493', '#db7093',
+        '#ffa07a', '#f08080', '#ff7f50', '#ff6eb4', '#ffc0cb'
+      ];
+
+      if (chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels: labels.map((label, i) => `${label} (${((values[i] / total) * 100).toFixed(1)}%)`),
+          datasets: [{
+            data: values,
+            backgroundColor: backgroundColors
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'bottom' },
+            title: {
+              display: true,
+              text: 'Activity Distribution'
+            }
+          }
+        }
+      });
+    }
+
+    updateCountdown();
+    updateTable();
+    updateDashboard();
+  </script>
+</body>
+</html>
